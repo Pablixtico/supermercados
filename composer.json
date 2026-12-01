@@ -1,0 +1,43 @@
+{
+    "name": "pablogimenez/supermercados",
+    "description": "Catálogos de supermercados españoles (Mercadona, Consum, Carrefour, Alcampo, Eroski) detrás de un contrato común.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["mercadona", "consum", "carrefour", "alcampo", "eroski", "supermercados"],
+    "require": {
+        "php": "^8.2",
+        "guzzlehttp/guzzle": "^7.8"
+    },
+    "require-dev": {
+        "pestphp/pest": "^3.0",
+        "laravel/pint": "^1.13"
+    },
+    "suggest": {
+        "illuminate/support": "Para el proveedor de servicios y la configuración publicable en Laravel"
+    },
+    "autoload": {
+        "psr-4": {
+            "Supermercados\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Supermercados\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Supermercados\\Laravel\\SupermercadosServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
