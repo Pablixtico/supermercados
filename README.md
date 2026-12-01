@@ -8,11 +8,13 @@ Catálogos de supermercados españoles detrás de **un contrato común**: buscas
 
 | Súper | Clave | Estado | Notas |
 |---|---|---|---|
-| Mercadona | `mercadona` | **Estable** | API de tienda.mercadona.es + su buscador (Algolia). Precios por almacén (`warehouse`). |
-| Consum | `consum` | Experimental | API REST de tienda.consum.es (importes en céntimos nativos). |
-| Alcampo | `alcampo` | Experimental | API de compraonline.alcampo.es (plataforma Ocado). |
-| Carrefour | `carrefour` | Experimental | Solo búsqueda; `product()` sin integrar. Su anti-bot puede responder 403 (llega como `RequestFailed`). |
+| Mercadona | `mercadona` | **Funciona** (comprobado en vivo el 2026-12-01) | API de tienda.mercadona.es + su buscador (Algolia). Precios por almacén (`warehouse`). |
+| Consum | `consum` | **Funciona** (comprobado en vivo el 2026-12-01) | API REST de tienda.consum.es. Ojo: su `centAmount` llega en euros, no en céntimos; el driver ya lo corrige. |
+| Alcampo | `alcampo` | Bloqueado hoy | Driver escrito contra la forma conocida (Ocado), pero su anti-bot responde 403 a peticiones de servidor. Llega como `RequestFailed(403)`. |
+| Carrefour | `carrefour` | Bloqueado hoy | Igual que Alcampo: anti-bot con 403. Solo búsqueda; `product()` sin integrar. |
 | Eroski | `eroski` | Hueco reservado | Sin API JSON utilizable hoy; `available()` devuelve `false`. |
+
+Este paquete no esquiva protecciones anti-bot: si un súper decide bloquear peticiones de servidor, el error se enseña tal cual.
 
 «Experimental» significa: el mapeo está escrito contra la forma de respuesta conocida y fijada en los tests (`tests/DriversExperimentalesTest.php`), pero no hay contrato público que lo garantice. Si un súper cambia su API, ese test es el sitio donde actualizar la suposición.
 

@@ -36,12 +36,15 @@ final class Consum extends HttpDriver
             'showRecommendations' => 'false',
         ]);
 
+        // La respuesta real viene envuelta en `catalog` (comprobado el 2026-12-01).
+        $catalogo = $respuesta['catalog'] ?? $respuesta;
+
         $productos = array_values(array_filter(array_map(
             fn (array $datos) => $this->map($datos),
-            $respuesta['products'] ?? [],
+            $catalogo['products'] ?? [],
         )));
 
-        return new SearchResult($this->key(), $query, $productos, $respuesta['totalCount'] ?? null);
+        return new SearchResult($this->key(), $query, $productos, $catalogo['totalCount'] ?? null);
     }
 
     public function product(string $id): Product
@@ -52,7 +55,7 @@ final class Consum extends HttpDriver
             throw $excepcion->status === 404 ? new ProductNotFound($this->key(), $id) : $excepcion;
         }
 
-        return $this->map($datos)
+        return $this->map($datos['product'] ?? $datos)
             ?? throw new RequestFailed($this->key(), "La ficha del producto {$id} llegó sin precio.");
     }
 
@@ -65,21 +68,16 @@ final class Consum extends HttpDriver
     private function map(array $datos): ?Product
     {
         $ficha = $datos['productData'] ?? $datos;
-        $valor = $datos['priceData']['prices'][0]['value'] ?? null;
+        $precios = $datos['priceData'] ?? [];
+        $valor = $precios['prices'][0]['value'] ?? null;
 
-        if (($datos['id'] ?? null) === null || ! is_array($valor)) {
+        if (($datos['id'] ?? null) === null || ! is_array($valor) || ! isset($valor['centAmount'])) {
             return null;
         }
 
-        // commercetools: el importe ya viene en céntimos.
-        $centimos = isset($valor['centAmount'])
-            ? (int) $valor['centAmount']
-            : (isset($valor['amount']) ? Money::toCents($valor['amount']) : null);
-
-        if ($centimos === null) {
-            return null;
-        }
-
+        // Ojo con el nombre: `centAmount` llega en EUROS con decimales (0.96),
+        // no en céntimos, por mucho que se llame así (comprobado el 2026-12-01).
+        $porUnidad = $valor['centUnitAmount'] ?? null;
         $marca = $ficha['brand']['name'] ?? null;
 
         return new Product(
@@ -87,8 +85,12 @@ final class Consum extends HttpDriver
             id: (string) $datos['id'],
             name: (string) ($ficha['name'] ?? ''),
             brand: $marca !== null && $marca !== '' ? (string) $marca : null,
-            priceCents: $centimos,
+            priceCents: Money::toCents($valor['centAmount']),
             currency: (string) ($valor['currencyCode'] ?? 'EUR'),
+            unitPriceCents: $porUnidad !== null ? Money::toCents($porUnidad) : null,
+            unitMeasure: isset($precios['unitPriceUnitType']) && $precios['unitPriceUnitType'] !== ''
+                ? (string) $precios['unitPriceUnitType']
+                : null,
             packaging: $ficha['description'] ?? null,
             imageUrl: $ficha['imageURL'] ?? null,
             shareUrl: $ficha['url'] ?? null,

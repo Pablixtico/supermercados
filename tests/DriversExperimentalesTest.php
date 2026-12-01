@@ -12,32 +12,42 @@ use Supermercados\Exceptions\NotIntegrated;
  * es el sitio donde actualizar la suposición junto con el mapeo.
  */
 
-test('consum mapea la respuesta de su buscador (importes ya en céntimos)', function () {
+test('consum mapea la respuesta real de su buscador', function () {
+    // Forma comprobada contra la API real el 2026-12-01. La trampa: `centAmount`
+    // llega en EUROS con decimales, no en céntimos, por mucho que se llame así.
     $driver = new Consum(http: clienteFalso([json([
-        'totalCount' => 1,
-        'products' => [[
-            'id' => 712,
-            'outOfStock' => false,
-            'productData' => [
-                'name' => 'Leche entera Consum',
-                'brand' => ['name' => 'Consum'],
-                'description' => 'Brik 1 L',
-                'imageURL' => 'https://media.consum.es/leche.jpg',
-                'url' => 'https://tienda.consum.es/es/p/712',
-            ],
-            'priceData' => [
-                'prices' => [['value' => ['centAmount' => 94, 'currencyCode' => 'EUR']]],
-            ],
-        ]],
+        'catalog' => [
+            'totalCount' => 27,
+            'products' => [[
+                'id' => 5931,
+                'code' => '7080596',
+                'productData' => [
+                    'name' => 'Leche Entera Brik',
+                    'brand' => ['id' => 'CONSUM', 'name' => 'CONSUM'],
+                    'description' => 'Leche Entera Brik 1 L',
+                    'imageURL' => 'https://cdn-consum.aktiosdigitalservices.com/7080596.jpg',
+                    'url' => 'https://tienda.consum.es/es/p/leche-entera-brik/7080596',
+                ],
+                'priceData' => [
+                    'prices' => [[
+                        'id' => 'PRICE',
+                        'value' => ['centAmount' => 0.96, 'centUnitAmount' => 0.96],
+                    ]],
+                    'unitPriceUnitType' => '1 L',
+                ],
+            ]],
+        ],
     ])]));
 
     $resultado = $driver->search('leche');
 
     expect($resultado->products)->toHaveCount(1)
-        ->and($resultado->products[0]->id)->toBe('712')
-        ->and($resultado->products[0]->priceCents)->toBe(94)
-        ->and($resultado->products[0]->brand)->toBe('Consum')
-        ->and($resultado->total)->toBe(1);
+        ->and($resultado->products[0]->id)->toBe('5931')
+        ->and($resultado->products[0]->priceCents)->toBe(96)
+        ->and($resultado->products[0]->unitPriceCents)->toBe(96)
+        ->and($resultado->products[0]->unitMeasure)->toBe('1 L')
+        ->and($resultado->products[0]->brand)->toBe('CONSUM')
+        ->and($resultado->total)->toBe(27);
 });
 
 test('alcampo mapea el mapa de entidades de su buscador', function () {
