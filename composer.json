@@ -4,6 +4,12 @@
     "type": "library",
     "license": "MIT",
     "keywords": ["mercadona", "consum", "carrefour", "alcampo", "eroski", "supermercados"],
+    "authors": [
+        {
+            "name": "Pablo Giménez"
+        }
+    ],
+    "homepage": "https://github.com/Pablixtico/supermercados",
     "require": {
         "php": "^8.2",
         "guzzlehttp/guzzle": "^7.8"

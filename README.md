@@ -20,7 +20,23 @@ Este paquete no esquiva protecciones anti-bot: si un súper decide bloquear peti
 
 ## Instalación
 
-Desde un proyecto local (mientras el paquete no esté en Packagist/VCS):
+Desde cualquier proyecto, vía el repositorio de GitHub:
+
+```json
+{
+    "repositories": [
+        { "type": "vcs", "url": "https://github.com/Pablixtico/supermercados" }
+    ]
+}
+```
+
+```bash
+composer require pablogimenez/supermercados
+```
+
+Actualizar es `composer update pablogimenez/supermercados`. (Si el paquete está dado de alta en Packagist, el bloque `repositories` sobra.)
+
+Para desarrollo local junto al paquete, un path repository con symlink hace que cada cambio se vea al instante:
 
 ```json
 {
@@ -29,12 +45,6 @@ Desde un proyecto local (mientras el paquete no esté en Packagist/VCS):
     ]
 }
 ```
-
-```bash
-composer require pablogimenez/supermercados:@dev
-```
-
-Cuando viva en un repositorio git, cambia el repository a `{"type": "vcs", "url": "git@github.com:..."}` y el resto queda igual: actualizar es `composer update pablogimenez/supermercados`.
 
 ## Uso
 
