@@ -75,9 +75,29 @@ abstract class HttpDriver implements SupermarketDriver
         return $this->decode($this->send('POST', $url, ['json' => $json, 'headers' => $headers]));
     }
 
+    /**
+     * Cabeceras extra que este driver manda siempre: las de su configuración
+     * (`headers`) más la cookie (`cookie`), si las hay. Los drivers pueden añadir
+     * las suyas por defecto sobreescribiendo este método.
+     *
+     * @return array<string, string>
+     */
+    protected function defaultHeaders(): array
+    {
+        $cabeceras = (array) $this->cfg('headers', []);
+
+        if (($cookie = $this->cfg('cookie')) !== null && $cookie !== '') {
+            $cabeceras['Cookie'] = (string) $cookie;
+        }
+
+        return $cabeceras;
+    }
+
     /** @param array<string, mixed> $options */
     protected function send(string $method, string $url, array $options): ResponseInterface
     {
+        $options['headers'] = [...$this->defaultHeaders(), ...($options['headers'] ?? [])];
+
         try {
             $respuesta = $this->http->request($method, $url, $options);
         } catch (GuzzleException $excepcion) {
@@ -85,6 +105,17 @@ abstract class HttpDriver implements SupermarketDriver
         }
 
         $estado = $respuesta->getStatusCode();
+
+        // AWS WAF responde 202 vacío cuando quiere un desafío de navegador: sin
+        // traducirlo aquí llegaría como "JSON inesperado" y nadie entendería nada.
+        if ($estado === 202 && $respuesta->getHeaderLine('x-amzn-waf-action') === 'challenge') {
+            throw new RequestFailed(
+                $this->key(),
+                'AWS WAF pide un desafío de navegador. Abre la tienda en tu navegador y copia la cookie '
+                ."aws-waf-token a la configuración del driver (clave 'cookie'); caduca y hay que renovarla.",
+                $estado,
+            );
+        }
 
         if ($estado >= 400) {
             throw new RequestFailed($this->key(), "El servidor respondió {$estado}.", $estado);

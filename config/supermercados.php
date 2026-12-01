@@ -26,12 +26,19 @@ return [
     ],
 
     'carrefour' => [
+        // El buscador real de carrefour.es es Empathy.co y no pide credenciales.
+        'empathy_base' => env('SUPERMERCADOS_CARREFOUR_EMPATHY', 'https://api.empathy.co/search/v1/query/carrefour'),
         'base_url' => env('SUPERMERCADOS_CARREFOUR_BASE', 'https://www.carrefour.es'),
-        'scope' => 'desktop',
+        'catalog' => env('SUPERMERCADOS_CARREFOUR_CATALOG', 'FOOD'),
+        'store' => env('SUPERMERCADOS_CARREFOUR_STORE', '005290'),
     ],
 
     'alcampo' => [
         'base_url' => env('SUPERMERCADOS_ALCAMPO_BASE', 'https://www.compraonline.alcampo.es'),
+
+        // Su búsqueda está detrás de AWS WAF: copia aquí la cookie `aws-waf-token`
+        // de tu navegador tras entrar en la tienda (caduca; hay que renovarla).
+        'waf_token' => env('SUPERMERCADOS_ALCAMPO_WAF_TOKEN'),
     ],
 
     'eroski' => [

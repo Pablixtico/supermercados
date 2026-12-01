@@ -8,13 +8,13 @@ use Supermercados\Exceptions\NotIntegrated;
 use Supermercados\Support\Money;
 
 /**
- * Carrefour España, vía el buscador interno de carrefour.es. **Experimental.**
+ * Carrefour España, vía Empathy.co, el buscador SaaS que usa su propia web.
  *
- * Dos avisos: el endpoint no es público, y la web está detrás de protección
- * anti-bot que puede responder 403 según desde dónde se llame; si pasa, llegará
- * como `RequestFailed` con ese estado (este paquete no esquiva esas protecciones).
- * No hay endpoint razonable de ficha por id, así que `product()` queda como
- * hueco (`NotIntegrated`).
+ * La web de carrefour.es está detrás de anti-bot, pero su buscador vive fuera, en
+ * api.empathy.co, pensado para llamarse desde el navegador sin credenciales: por
+ * ahí responde también a peticiones de servidor (forma comprobada en vivo el
+ * 2026-12-01). No hay endpoint razonable de ficha por id, así que `product()`
+ * sigue siendo un hueco (`NotIntegrated`).
  */
 final class Carrefour extends HttpDriver
 {
@@ -30,22 +30,25 @@ final class Carrefour extends HttpDriver
 
     public function search(string $query, int $limit = 20): SearchResult
     {
-        $respuesta = $this->getJson($this->base().'/search-api/query/v1/search', [
+        $respuesta = $this->getJson($this->empathy().'/search', [
             'query' => $query,
+            'lang' => 'es',
+            // FOOD es el supermercado; CELLAR (bodega) y NONFOOD existen también.
+            'catalog' => (string) $this->cfg('catalog', 'FOOD'),
             'rows' => $limit,
             'start' => 0,
-            'lang' => 'es',
-            'scope' => (string) $this->cfg('scope', 'desktop'),
+            'store' => (string) $this->cfg('store', '005290'),
+            'scope' => 'desktop',
         ]);
 
-        $contenido = $respuesta['content'] ?? [];
+        $catalogo = $respuesta['catalog'] ?? [];
 
         $productos = array_values(array_filter(array_map(
             fn (array $datos) => $this->map($datos),
-            $contenido['docs'] ?? [],
+            $catalogo['content'] ?? [],
         )));
 
-        return new SearchResult($this->key(), $query, $productos, $contenido['numFound'] ?? null);
+        return new SearchResult($this->key(), $query, $productos, $catalogo['numFound'] ?? null);
     }
 
     public function product(string $id): Product
@@ -53,7 +56,12 @@ final class Carrefour extends HttpDriver
         throw new NotIntegrated($this->key(), 'product');
     }
 
-    private function base(): string
+    private function empathy(): string
+    {
+        return rtrim((string) $this->cfg('empathy_base', 'https://api.empathy.co/search/v1/query/carrefour'), '/');
+    }
+
+    private function site(): string
     {
         return rtrim((string) $this->cfg('base_url', 'https://www.carrefour.es'), '/');
     }
@@ -61,15 +69,14 @@ final class Carrefour extends HttpDriver
     /** @param array<string, mixed> $datos */
     private function map(array $datos): ?Product
     {
-        $id = $datos['product_id'] ?? $datos['id'] ?? null;
-        $precio = $datos['active_price'] ?? $datos['price'] ?? null;
+        $id = $datos['product_id'] ?? null;
+        $precio = $datos['active_price'] ?? $datos['list_price'] ?? null;
 
         if ($id === null || $precio === null) {
             return null;
         }
 
-        $imagen = $datos['image_path'] ?? null;
-        $url = $datos['url'] ?? null;
+        $url = $datos['url_for_play_service'] ?? null;
 
         return new Product(
             supermarket: $this->key(),
@@ -77,13 +84,16 @@ final class Carrefour extends HttpDriver
             name: (string) ($datos['display_name'] ?? ''),
             brand: isset($datos['brand']) && $datos['brand'] !== '' ? (string) $datos['brand'] : null,
             priceCents: Money::toCents($precio),
-            imageUrl: $imagen !== null ? $this->absolute((string) $imagen) : null,
+            unitMeasure: $datos['measure_unit'] ?? null,
+            packaging: $datos['recipient'] ?? null,
+            imageUrl: $datos['image_for_play_service'] ?? null,
             shareUrl: $url !== null ? $this->absolute((string) $url) : null,
+            available: (bool) ($datos['sale_point_available'] ?? true),
         );
     }
 
     private function absolute(string $ruta): string
     {
-        return str_starts_with($ruta, 'http') ? $ruta : $this->base().$ruta;
+        return str_starts_with($ruta, 'http') ? $ruta : $this->site().$ruta;
     }
 }

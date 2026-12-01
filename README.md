@@ -10,8 +10,8 @@ Catálogos de supermercados españoles detrás de **un contrato común**: buscas
 |---|---|---|---|
 | Mercadona | `mercadona` | **Funciona** (comprobado en vivo el 2026-12-01) | API de tienda.mercadona.es + su buscador (Algolia). Precios por almacén (`warehouse`). |
 | Consum | `consum` | **Funciona** (comprobado en vivo el 2026-12-01) | API REST de tienda.consum.es. Ojo: su `centAmount` llega en euros, no en céntimos; el driver ya lo corrige. |
-| Alcampo | `alcampo` | Bloqueado hoy | Driver escrito contra la forma conocida (Ocado), pero su anti-bot responde 403 a peticiones de servidor. Llega como `RequestFailed(403)`. |
-| Carrefour | `carrefour` | Bloqueado hoy | Igual que Alcampo: anti-bot con 403. Solo búsqueda; `product()` sin integrar. |
+| Carrefour | `carrefour` | **Funciona** (comprobado en vivo el 2026-12-01) | Vía Empathy.co, el buscador SaaS que usa su propia web, pensado para llamarse sin credenciales. `product()` sin integrar (no hay endpoint de ficha). |
+| Alcampo | `alcampo` | **Funciona, con matiz** (comprobado en vivo el 2026-12-01) | API v6 de compraonline.alcampo.es. A veces exige configuración adicional de sesión; los detalles están comentados en `config/supermercados.php` y el error, cuando falta, explica qué hacer. |
 | Eroski | `eroski` | Hueco reservado | Sin API JSON utilizable hoy; `available()` devuelve `false`. |
 
 Este paquete no esquiva protecciones anti-bot: si un súper decide bloquear peticiones de servidor, el error se enseña tal cual.
