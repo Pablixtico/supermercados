@@ -11,10 +11,17 @@ return [
     // Qué supermercados se registran. Quita de aquí los que no uses.
     'enabled' => ['mercadona', 'consum', 'carrefour', 'alcampo', 'eroski'],
 
+    // Ubicación por defecto (código postal). Llega a todos los drivers; hoy solo
+    // Mercadona la usa, para elegir el almacén que fija sus precios. Quien consume
+    // el paquete puede pasar un postal_code por búsqueda y este queda de reserva.
+    'postal_code' => env('SUPERMERCADOS_CP'),
+
     'mercadona' => [
-        // El almacén decide los precios de tu zona: se ve en las peticiones de
-        // tienda.mercadona.es al poner el código postal (parámetro `wh`).
-        'warehouse' => env('SUPERMERCADOS_MERCADONA_WH', '4315'),
+        // El almacén decide los precios de tu zona. Déjalo vacío para que se elija
+        // solo a partir del código postal (ver `postal_code` arriba); fíjalo solo
+        // para clavar una zona concreta (gana sobre el CP). Códigos tipo 'vlc1',
+        // 'mad1', 'bcn1', 'svq1', 'alc1'...
+        'warehouse' => env('SUPERMERCADOS_MERCADONA_WH'),
 
         // Credenciales públicas del buscador que incrusta la propia web.
         'algolia_app_id' => env('SUPERMERCADOS_MERCADONA_ALGOLIA_APP', '7UZJKL1DJ0'),

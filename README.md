@@ -84,6 +84,18 @@ public function __invoke(Supermercados $supers)
 
 Configuración: `php artisan vendor:publish --tag=supermercados-config` y variables `SUPERMERCADOS_*` en `.env` (almacén de Mercadona, URLs base...).
 
+### Ubicación: elegir la zona automáticamente
+
+Pasa un **código postal** y Mercadona elige solo el almacén que fija los precios de esa zona (los demás súpers lo ignoran de momento). Global:
+
+```php
+$supers = Supermercados::withDefaults(['postal_code' => '08001']);
+```
+
+o por súper (`['mercadona' => ['postal_code' => '08001']]`), o fijando `warehouse` a mano para clavar una zona (gana sobre el CP). Sin ubicación, Mercadona usa un almacén por defecto. El mapa CP→almacén es por provincia y aproximado a propósito: las diferencias de precio entre almacenes son de céntimos, así que caer en el vecino no desvía el total.
+
+> El token de Alcampo **no** depende de la ubicación: es anti-bot de sesión, no geografía. Se configura aparte (`waf_token`).
+
 ### En tests de quien consume el paquete
 
 `Supermercados\Testing\FakeDriver` es un súper de mentira: se le dan los productos hechos y busca por nombre, sin red.

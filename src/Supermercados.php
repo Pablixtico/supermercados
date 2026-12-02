@@ -79,6 +79,9 @@ final class Supermercados
      *
      * @param  array<string, mixed>  $config  Con la misma forma que config/supermercados.php:
      *                                        'enabled' => claves activas, y un bloque por súper.
+     *                                        Un 'postal_code' en la raíz llega a todos los
+     *                                        drivers (cada uno decide si le sirve: Mercadona
+     *                                        elige con él su almacén; el resto lo ignoran).
      * @param  ClientInterface|null  $http  Cliente compartido, inyectable para tests.
      */
     public static function withDefaults(array $config = [], ?ClientInterface $http = null): self
@@ -92,11 +95,19 @@ final class Supermercados
         ];
 
         $activos = $config['enabled'] ?? array_keys($deSerie);
+        $postal = $config['postal_code'] ?? null;
         $gestor = new self;
 
         foreach ($deSerie as $key => $driver) {
             if (in_array($key, $activos, true)) {
-                $gestor->register(new $driver($config[$key] ?? [], $http));
+                $propia = $config[$key] ?? [];
+
+                // La ubicación global llega a cada driver, salvo que ya traiga la suya.
+                if ($postal !== null && ! isset($propia['postal_code'])) {
+                    $propia['postal_code'] = $postal;
+                }
+
+                $gestor->register(new $driver($propia, $http));
             }
         }
 

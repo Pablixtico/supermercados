@@ -6,6 +6,7 @@ use Supermercados\DTO\Product;
 use Supermercados\DTO\SearchResult;
 use Supermercados\Exceptions\ProductNotFound;
 use Supermercados\Exceptions\RequestFailed;
+use Supermercados\Geo\MercadonaWarehouses;
 use Supermercados\Support\Money;
 
 /**
@@ -73,9 +74,22 @@ final class Mercadona extends HttpDriver
         return $producto ?? throw new RequestFailed($this->key(), "La ficha del producto {$id} llegó sin precio.");
     }
 
+    /**
+     * El almacén que fija los precios, por este orden:
+     *  1. `warehouse` explícito en la configuración (gana siempre).
+     *  2. el que corresponde a `postal_code`, si se ha dado una ubicación.
+     *  3. el de Valencia por defecto, para que nunca se quede sin precios.
+     */
     private function warehouse(): string
     {
-        return (string) $this->cfg('warehouse', '4315');
+        $explicito = $this->cfg('warehouse');
+
+        if ($explicito !== null && $explicito !== '') {
+            return (string) $explicito;
+        }
+
+        return MercadonaWarehouses::forPostalCode($this->cfg('postal_code') !== null ? (string) $this->cfg('postal_code') : null)
+            ?? '4315';
     }
 
     /** @param array<string, mixed> $hit */
